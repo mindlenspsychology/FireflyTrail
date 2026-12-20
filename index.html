@@ -1,0 +1,156 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Firefly Trail • MLPS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#ffefd3;background:radial-gradient(ellipse at top,#35314f,#101728 80%);min-height:100vh;font:16px/1.45 system-ui}main{max-width:960px;margin:auto;padding:16px}header,nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}h1,h2,p{margin:6px 0 12px}h1{font: bold clamp(32px,5vw,50px)/1 Georgia;color:#ffe5a2;text-shadow:0 3px #854f53}h2{font: bold 27px Georgia;color:#ffe3a1}small,b{font:bold 12px/1.5 monospace;letter-spacing:1px;color:#9ce1cb}button,select{font:600 15px system-ui;cursor:pointer;background:#273450;border:1px solid #596182;border-radius:11px;padding:11px 13px;color:inherit;touch-action:manipulation}button:hover,button:focus-visible,button[aria-pressed=true]{background:#3b5063;outline:2px solid #91efd2}button.gold{color:#372335;background:#ffda83;border-color:#fff0b3;box-shadow:0 3px #ad664c}button:disabled{opacity:.46;cursor:default}canvas{width:100%;image-rendering:pixelated;display:block;cursor:pointer;border-radius:14px}section{border:3px solid #b88969;border-radius:17px;margin:14px 0;background:#171c30;box-shadow:0 6px #080f21}#panel{padding:15px 20px}footer{color:#bfc5dd;font-size:13px}dialog{background:#19253b;color:inherit;border:2px solid #bd9164;border-radius:20px;width:min(94%,530px);padding:22px;max-height:90dvh}dialog::backdrop{background:#080e21ae}dialog button{margin:5px 0;width:100%;text-align:left}#avatars{display:flex;gap:10px}#avatars canvas{width:60px;margin:auto}#avatars button{text-align:center;padding:8px 2px}#pad{display:grid;grid-template-columns:repeat(3,46px);gap:4px}#pad button{touch-action:none;user-select:none}#up{grid-column:2}#left{grid-column:1}#info{flex:1;min-width:160px}#journal{width:min(94%,800px)}article{break-inside:avoid;padding:10px 0;border-bottom:1px solid #8790a4}textarea{width:100%;font:inherit;min-height:70px}#printnotes{display:none;white-space:pre-wrap;overflow-wrap:anywhere}#bar{height:6px;background:#37425d;margin:10px 0;border-radius:4px}#bar div{background:#a2ead0;height:100%}@media(max-width:600px){main{padding:10px}#panel{padding:12px}nav button{font-size:13px;padding:10px}#pad{grid-template-columns:repeat(3,41px)}#info{font-size:14px;min-width:135px}h2{font-size:22px}}@media print{#printnotes{display:block}main,button,textarea,dialog:not([open]){display:none!important}dialog[open]{position:static;max-height:none;width:100%!important;overflow:visible;border:none}*{color:black!important;background:white!important;font-size:11pt}body{overflow:visible}}
+</style>
+<main><header><div><small>MIND LENS  /  MLPS</small><h1>Firefly Trail</h1></div><nav><button id=lang></button><button id=sound></button><button id=calm></button><button id=log></button></nav></header>
+<section><canvas id=world width=400 height=234 aria-label="Firefly Trail"></canvas><div id=panel></div></section>
+<footer><span>Mind Lens Psychological Services · Mr. Zharul (M.Ed)</span><span>Where Therapy Inspires Possibility · v1.0</span></footer></main>
+<dialog id=quiz aria-labelledby=qt></dialog><dialog id=journal></dialog>
+<script>
+const $=id=>document.getElementById(id),w=$('world'),c=w.getContext('2d'),p=$('panel'),q=$('quiz'),j=$('journal')
+let bm=false,quiet=matchMedia('(prefers-reduced-motion: reduce)').matches,music=false,hero=0,playing=false,x=38,y=156,n=0,historyRows=[],notes='',target=null,keys={},moving=false
+const T=s=>s.split('|')[+bm]||s.split('|')[0]
+const domains=['Self-awareness|Kesedaran diri','Self-management|Pengurusan diri','Social awareness|Kesedaran sosial','Relationship skills|Kemahiran hubungan','Responsible decisions|Keputusan bertanggungjawab']
+const places=['Amber Hill|Bukit Jingga','Pebble Brook|Anak Sungai Batu','Fern Cottage|Pondok Paku Pakis','Willow Bend|Selekoh Dedalu','Moonlight Grove|Rimba Rembulan']
+const friends=['Nia','Rafi','Mei','Ari','Suri'],points=[[84,102],[135,192],[310,107],[353,183],[253,199]]
+// Each line: situation, model response, two alternatives, cue, role-play. English|Malay.
+const cards=`
+My hands shake before my talk. What could I be feeling?|Tangan saya menggigil sebelum berucap. Apa yang mungkin saya rasa?;Nervous about speaking|Gementar untuk berucap;Sure I will fail|Pasti saya akan gagal;Everyone is laughing|Semua orang ketawa;A feeling describes what happens inside you. The other choices are guesses.|Perasaan datang dari dalam diri. Pilihan lain ialah andaian.;Show how you might ask for a practice turn.|Tunjukkan cara meminta peluang berlatih.
+I lost a race. Which words name my feeling?|Saya kalah lumba. Yang mana satu perasaan saya?;I feel disappointed.|Saya kecewa.;The race was unfair.|Perlumbaan itu tak adil.;I need new shoes.|Saya perlukan kasut baharu.;Separate a feeling from an opinion or a plan.|Bezakan perasaan daripada pendapat atau rancangan.;Name another feeling after a race.|Namakan satu lagi perasaan selepas berlumba.
+The bell feels too loud. How can I explain what I need?|Bunyi loceng terlalu kuat. Bagaimana nak jelaskan keperluan saya?;My ears hurt. Can we move away?|Telinga saya sakit. Boleh kita beralih?;Nobody likes this bell.|Semua orang benci loceng ini.;I can stay even if it hurts.|Saya boleh bertahan walaupun sakit.;Describe your own experience and ask for support.|Ceritakan pengalaman sendiri dan minta bantuan.;Point to a quieter place.|Tunjukkan tempat yang lebih senyap.
+I solved a puzzle by trying many ways. What strength did I use?|Saya cuba pelbagai cara sehingga teka-teki selesai. Apa kekuatan saya?;I kept trying.|Saya gigih mencuba.;I never need help.|Saya tak perlukan bantuan langsung.;I am faster than everyone.|Saya lebih laju daripada semua orang.;Look at what you actually did.|Fikirkan tindakan sebenar kamu.;Tell a friend about a time you kept trying.|Ceritakan pengalaman kamu terus mencuba.
+I am moving schools. Can I miss friends and feel excited?|Saya berpindah sekolah. Bolehkah saya rasa rindu dan teruja?;Yes, both can happen together.|Ya, kedua-duanya boleh hadir serentak.;I must pick one feeling.|Saya mesti pilih satu perasaan.;Excitement means I forgot them.|Jika teruja, saya sudah lupa mereka.;More than one feeling can fit the same moment.|Beberapa perasaan boleh hadir pada masa yang sama.;Finish two sentences starting with I feel.|Lengkapkan dua ayat bermula dengan Saya rasa.
+My block tower falls. I want to shout. What could I do first?|Menara blok saya runtuh. Saya rasa nak menjerit. Apa langkah pertama?;Pause and ask for a break.|Berhenti dan minta rehat.;Blame my teammate.|Salahkan rakan.;Throw the blocks aside.|Campak blok ke tepi.;Give yourself time before acting.|Beri diri masa sebelum bertindak.;Practise asking for a short break.|Cuba minta rehat sebentar.
+My friend is speaking and I have an idea. How can I remember it without interrupting?|Kawan sedang bercakap dan saya ada idea. Bagaimana nak ingat tanpa mencelah?;Jot down a word and wait.|Catat satu perkataan dan tunggu.;Say it louder.|Cakap lebih kuat.;Ask my friend to stop right now.|Suruh dia berhenti sekarang.;A small reminder can help you wait.|Nota ringkas boleh membantu kamu menunggu.;Take turns sharing one idea.|Bergilir berkongsi satu idea.
+There are ten tasks. I feel stuck. Where can I start?|Ada sepuluh tugasan. Saya buntu. Bagaimana nak mula?;Choose one small step.|Pilih satu langkah kecil.;Try all ten at once.|Buat semua serentak.;Wait until they disappear.|Tunggu sampai semuanya hilang.;Make the first action manageable.|Pilih tindakan pertama yang mudah dibuat.;Break packing a bag into two steps.|Bahagikan kerja mengemas beg kepada dua langkah.
+The playground is closed. How can I adapt?|Taman permainan ditutup. Apa yang boleh saya buat?;Ask about another place to play.|Tanya tentang tempat lain untuk bermain.;Climb over the gate.|Panjat pagar.;Demand that my friend open it.|Paksa kawan membukanya.;Find a safe new plan that still fits your goal.|Cari rancangan baharu yang selamat dan sesuai.;Suggest two indoor games.|Cadangkan dua permainan dalam rumah.
+I made a mistake reading aloud. What could I tell myself?|Saya tersilap semasa membaca dengan kuat. Apa boleh saya kata pada diri?;I can slow down and try again.|Saya boleh baca perlahan dan cuba lagi.;I always get everything wrong.|Saya selalu salah semuanya.;I must never read again.|Saya tak boleh membaca lagi.;Use words that leave room to learn.|Pilih kata-kata yang memberi peluang untuk belajar.;Say a kind sentence to yourself.|Ucapkan kata-kata baik kepada diri.
+A child sits alone. What can I ask without guessing how they feel?|Seorang murid duduk sendiri. Apa boleh saya tanya tanpa meneka perasaannya?;Would you like company or quiet time?|Nak saya teman atau nak masa sendiri?;Why are you always sad?|Kenapa awak selalu sedih?;Who upset you this time?|Siapa pula buat awak sedih?;Give room for different preferences.|Beri ruang untuk pilihan yang berbeza.;They want quiet. Show how you respond.|Dia mahu bersendirian. Tunjukkan respons kamu.
+My friend steps back when I offer a hug. What now?|Kawan berundur apabila saya mahu memeluknya. Apa seterusnya?;Give space and wave.|Beri ruang dan lambai.;Move closer for a quick hug.|Dekat untuk peluk sekejap.;Ask again until they agree.|Tanya sampai dia setuju.;Stepping away can be a way of saying no.|Berundur boleh menjadi cara untuk menolak.;Greet each other without touching.|Saling menyapa tanpa bersentuhan.
+A classmate covers their ears during cheers. How can I help?|Rakan menutup telinga ketika orang bersorak. Bagaimana saya boleh membantu?;Lower my voice and offer a quieter spot.|Perlahankan suara dan tawarkan tempat senyap.;Cheer louder to include them.|Sorak lebih kuat supaya dia turut serta.;Tell them everyone enjoys it.|Kata semua orang suka bunyi itu.;People experience sound differently.|Pengalaman setiap orang terhadap bunyi berbeza.;Offer help with a gesture.|Tawarkan bantuan dengan isyarat.
+My friend misses home. How can I listen?|Kawan rindu rumah. Bagaimana saya boleh mendengar?;Want to tell me what you miss?|Nak cerita apa yang awak rindukan?;You should be happy here.|Awak patut gembira di sini.;Let me tell you my story first.|Biar saya cerita dulu.;An invitation lets a friend decide whether to talk.|Pelawaan memberi kawan pilihan untuk bercerita.;Listen and repeat one thing you heard.|Dengar dan ulang satu perkara yang kamu dengar.
+A new player does not know the rules. How can we include them?|Pemain baharu tak tahu peraturan. Bagaimana kita boleh libatkan dia?;Offer a practice round.|Tawarkan pusingan latihan.;Let them watch every round.|Suruh dia tengok setiap pusingan.;Skip their turn without asking.|Langkau giliran dia tanpa bertanya.;Make it easier for someone to join in.|Mudahkan orang lain untuk turut serta.;Explain a game in two steps.|Terangkan permainan dalam dua langkah.
+I spilled water on a drawing. How can I make amends?|Saya tertumpah air atas lukisan kawan. Bagaimana nak baiki keadaan?;Sorry I spilled it. Can I help dry it?|Maaf saya tertumpah air. Boleh saya bantu keringkan?;It will dry eventually.|Nanti keringlah.;Why did you leave it here?|Kenapa letak di sini?;Own your action and offer help.|Akui tindakan dan tawarkan bantuan.;Your friend wants to fix it alone. Respond.|Kawan mahu urus sendiri. Beri respons.
+Two friends are playing. How can I join respectfully?|Dua kawan sedang bermain. Bagaimana nak turut serta dengan sopan?;Can I join the next round?|Boleh saya sertai pusingan seterusnya?;I am taking your turn.|Saya ambil giliran awak.;Change the game for me.|Tukar permainan untuk saya.;Ask before joining an activity.|Minta izin sebelum turut serta.;The round is full. Suggest another plan.|Pusingan penuh. Cadangkan rancangan lain.
+We both need one blue pen. What is a fair plan?|Kami perlukan pen biru yang sama. Apa rancangan yang adil?;Switch after each sentence.|Bergilir selepas setiap ayat.;Keep it until tomorrow.|Simpan sampai esok.;Hide it until I finish.|Sorok sampai saya siap.;Agree on when to switch.|Setuju bila hendak bertukar.;Negotiate a longer turn politely.|Minta giliran lebih lama dengan sopan.
+I dislike a nickname. How can I say that clearly?|Saya tak suka nama gelaran saya. Bagaimana nak beritahu dengan jelas?;Please use my name. I dislike that nickname.|Tolong guna nama saya. Saya tak suka gelaran itu.;Give them a nickname too.|Beri dia gelaran juga.;Laugh and say nothing.|Ketawa dan diam.;Say what bothers you and what you want instead.|Nyatakan apa yang mengganggu dan apa yang kamu mahu.;Ask a teacher for help if it continues.|Minta bantuan guru jika berterusan.
+We want different story themes, space and sea. How can we use both?|Kami mahu tema angkasa dan laut. Bagaimana nak gabungkan kedua-duanya?;An astronaut discovers an ocean planet.|Angkasawan menemui planet lautan.;Use only my story.|Guna cerita saya sahaja.;Let the louder person choose.|Biar orang paling kuat suara pilih.;Find a part of each idea to keep.|Kekalkan sebahagian daripada setiap idea.;Combine football with a mystery.|Gabungkan bola sepak dengan misteri.
+I find a wallet at school. What protects the owner’s privacy?|Saya jumpa dompet di sekolah. Apa yang menjaga privasi pemilik?;Hand it to the school office.|Serahkan ke pejabat sekolah.;Post a photo of the cards.|Kongsi gambar kad di internet.;Show everyone what is inside.|Tunjuk isi kepada semua orang.;Choose a trusted person who can return it privately.|Pilih orang dipercayai yang boleh memulangkannya secara tertutup.;Practise handing it in.|Lakonkan cara menyerahkan dompet.
+My friend is in a funny photo. What should I do before sharing it?|Kawan ada dalam gambar lucu. Apa perlu dibuat sebelum berkongsi?;Ask them and respect their answer.|Minta izin dan hormati jawapan.;Send it to one group first.|Hantar kepada satu kumpulan dulu.;Assume laughing means yes.|Anggap ketawa bermaksud setuju.;Check permission before sharing.|Semak izin sebelum berkongsi.;They say no. What do you do?|Dia kata tidak. Apa kamu buat?
+A ball rolls into a busy road. What is the safest choice?|Bola bergolek ke jalan sibuk. Apa pilihan paling selamat?;Stay back and tell a trusted adult.|Jauhi jalan dan beritahu orang dewasa dipercayai.;Run after it quickly.|Kejar dengan pantas.;Send a younger friend.|Suruh kawan lebih muda kejar.;Think about the risk to everyone first.|Fikirkan risiko kepada semua orang dahulu.;Explain the risk to a friend.|Terangkan risiko kepada kawan.
+Friends want me to leave someone out as a joke. What could I do?|Kawan ajak saya pulaukan seseorang sebagai gurauan. Apa boleh saya buat?;Say no and invite everyone.|Tolak dan ajak semua orang.;Join in just once.|Ikut sekali sahaja.;Film their reaction.|Rakam reaksi dia.;Consider how the joke affects the person left out.|Fikirkan kesan gurauan pada orang yang dipulaukan.;Practise saying no to a group.|Latih cara menolak ajakan kumpulan.
+I broke a class plant pot. What helps keep others safe?|Saya pecahkan pasu kelas. Apa yang menjaga keselamatan orang lain?;Warn others and tell the teacher.|Beri amaran dan beritahu guru.;Hide the pieces under a mat.|Sorok serpihan di bawah tikar.;Pick up sharp pieces by hand.|Kutip serpihan tajam dengan tangan.;Prevent injury and ask an adult for help.|Cegah kecederaan dan minta bantuan orang dewasa.;Tell the teacher what happened.|Beritahu guru apa yang berlaku.
+`.trim().split('\n').map(r=>r.split(';'))
+const floor=document.createElement('canvas');floor.width=400;floor.height=234
+let g=floor.getContext('2d'),seed=14
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+function r(x,y,a,b,f){g.fillStyle=f;g.fillRect(Math.round(x),Math.round(y),Math.round(a),Math.round(b))}
+function oval(x,y,a,b,f){for(let i=-b;i<=b;i++){let d=Math.round(a*Math.sqrt(1-i*i/b/b));r(x-d,y+i,2*d+1,1,f)}}
+function pine(x,y,h){oval(x,y,h*.32|0,3,'#14263c');r(x-2,y-h/2,5,h/2,'#553443')
+for(let k=2;k>=0;k--){let a=h*(.24+k*.08);for(let i=0;i<a;i+=2){let d=Math.round(i*.53);r(x-d,y-h+k*h*.22+i,d*2+1,3,['#275065','#203e55','#152d47'][k]);r(x-d,y-h+k*h*.22+i,d*.65,2,['#59918a','#387275','#285468'][k])}}}
+function bank(v){return 196+Math.round(12*Math.sin(v/27))}
+function scene(){
+g=floor.getContext('2d')
+let sky=g.createLinearGradient(0,0,0,70);['#453968','#95578a','#ef8c89','#ffce8e'].forEach((s,i)=>sky.addColorStop(i/3,s));r(0,0,400,82,sky)
+for(let i=0;i<80;i++)r(rand()*400,rand()*43,1,1,'#ffdfac')
+oval(201,31,16,16,'#ffda97');oval(201,31,14,14,'#fff2bd')
+for(let i=0;i<28;i++)r(rand()*400,24+rand()*31,rand()*40,2,'#ffc29988')
+for(let k=0;k<3;k++)for(let i=0;i<400;i++){let v=47+k*10+8*Math.sin(i*.04+k)+4*Math.cos(i*.092)+rand()*2;r(i,v,1,90,['#87547b','#543f68','#30345a'][k])}
+r(0,78,400,156,'#28515a')
+for(let i=0;i<150;i++)oval(rand()*400,85+rand()*145,4+rand()*17|0,2+rand()*6|0,i%2?'#305e5c':'#234752')
+for(let i=0;i<1600;i++){let a=rand()*400,b=83+rand()*151;r(a,b,2,1,['#437666','#193c4a','#65936c','#daad73'][i%4]);if(i%12==0)r(a,b-2,1,2,'#ed9a94')}
+for(let [a,b] of points.concat([[38,156]]))for(let i=0;i<=100;i++){let s=i/100;oval(a+(197-a)*s,b+(146-b)*s+Math.sin(s*6)*5,9,7,'#a67969')}
+for(let i=0;i<470;i++)r(rand()*400,142+rand()*8,2,1,'#d6a072')
+for(let i=78;i<234;i++){let a=bank(i);r(a-23,i,47,1,'#162e48');r(a-20,i,41,1,'#46789c');r(a-17,i,35,1,'#325986');r(a-5+rand()*8,i,rand()*8,1,'#ffba9677')}
+for(let a=0;a<400;a+=12)pine(a,83+rand()*7,18+rand()*29)
+for(let a=0;a<400;a+=13)if(Math.abs(a-bank(234))>20)pine(a,251+rand()*10,27+rand()*17)
+for(let i=0;i<9;i++){pine(rand()*14,103+i*17,32+rand()*27);pine(392+rand()*9,98+i*17,33+rand()*30)}
+for(let [a,b] of [[48,122],[118,124],[141,107],[91,207],[65,193],[246,116],[273,111],[290,207],[374,130],[325,201]])pine(a,b,28+rand()*20)
+r(288,59,49,35,'#4b2d42');for(let i=0;i<7;i++)r(290,60+i*5,45,4,'#aa5b49')
+r(322,36,6,19,'#653449')
+for(let i=0;i<25;i++){r(313-i*1.3,38+i,2.6*i+2,3,'#43293e');r(313-i*1.2,38+i,i*2.4,1,i%5?'#c35050':'#ff9965')}
+r(306,72,12,22,'#4e3043');r(315,83,1,2,'#ffe993')
+for(let a of [293,322]){r(a,71,10,12,'#573047');for(let i=0;i<4;i++)r(a+1+i%2*5,72+(i>>1)*6,3,4,'#ffe28c')}
+for(let a=150;a<217;a+=6){r(a,134,6,26,'#512f41');r(a,135,5,22,'#cd8761');r(a,136,1,21,'#ffbd78')}
+for(let b of [133,158]){r(149,b,71,3,'#583444');for(let a of [150,215]){r(a,b-9,5,13,'#72443c');r(a-1,b-12,7,6,'#ffbf60');r(a,b-12,5,4,'#fff2ac')}}
+}
+scene()
+const colors=['#ffab58','#78e4cc','#ec93bb','#a69bff','#ffe079']
+function person(ctx,a,b,i){g=ctx;let f=colors[i],d='#241e39',skin=['#ffc28c','#b96d50','#edaa7e','#c87c5b','#ffca91'][i]
+let art=['...kkkkkk...','..kffffhhk..','.kfffffffhk.','.kffffffffk.','kkkffffkkkkk','.kddddddddk.','.kdssssssdk.','.kssks skssk.'.replace(' ',''),'.kssssssss k.'.replace(' ',''),'..kksssskk..','..kffffffk..','.ksffhhffsk.','.kkffffffkk.','..kddkkddk..','..kkk..kkk..']
+art.forEach((row,v)=>[...row].forEach((m,u)=>{if(m!=='.')r(a-6+u,b-15+v,1,1,({k:d,f,h:'#fff6c9',s:skin,d:'#543344'})[m])}))}
+function zone(){return Math.min(4,Math.floor(n/5))}
+function draw(t){g=c;c.drawImage(floor,0,0);t=quiet?0:t
+for(let i=0;i<38;i++){let a=(i*97)%400+Math.sin(i+t/1800)*4,b=73+(i*41)%160+3*Math.sin(t/1400+i),d=4+Math.sin(i+t/620)*2;let l=c.createRadialGradient(a,b,0,a,b,d);l.addColorStop(0,'#ffe876aa');l.addColorStop(1,'#fff87a00');r(a-d,b-d,d*2,d*2,l);r(a,b,1,1,'#fff29b')}
+points.forEach(([a,b],i)=>{oval(a,b,8,2,'#172f40');person(c,a,b,i+2>4?i-3:i+2)
+if(i===zone()&&n<25){let v=b-27+Math.sin(t/400)*2;oval(a,v,6,6,'#ffdf7c');r(a-1,v-4,2,5,'#4a2541');r(a-1,v+2,2,2,'#4a2541')}else if(n>=(i+1)*5)oval(a,b-21,3,3,'#a7ffca')})
+oval(x,y,8,2,'#17253b');person(c,x,y-(moving&&!quiet?Math.sin(t/70)*1.4:0),hero)
+for(let i=0;i<n;i++){let a=x+Math.cos(i*2.4+t/1900)*(11+i*.38),b=y-10+Math.sin(i*2.4+t/1900)*(9+i*.28);r(a,b,2,2,'#ffed7b')}
+}
+let last=0
+function valid(a,b){return a>19&&a<381&&b>92&&b<216&&(Math.abs(a-bank(b))>22||b>135&&b<158)}
+function tick(t){let step=Math.min(.045,(t-last)/1000)*84;last=t;moving=false
+if(playing&&!q.open&&!j.open&&n<25){
+let u=(keys.right||0)-(keys.left||0),v=(keys.down||0)-(keys.up||0)
+if(target){let [a,b]=target[0];u=a-x;v=b-y;if(Math.hypot(u,v)<step+0.1){x=a;y=b;target.shift();if(!target.length){target=null;ask()}u=v=0}}
+let len=Math.hypot(u,v);if(len){moving=true;u*=step/len;v*=step/len;if(valid(x+u,y))x+=u;if(valid(x,y+v))y+=v}
+}
+draw(t);requestAnimationFrame(tick)}
+requestAnimationFrame(tick)
+function walk(){if(!playing||n===25)return
+let [a,b]=points[zone()];target=[]
+if(y>135&&y<158)target.push([x,146])
+else {let safe=x<bank(y)?Math.min(x,155):Math.max(x,235);target.push([safe,y],[safe,146])}
+target.push([a<190?150:240,146],[a-10,b+6])}
+w.onclick=()=>{if(!playing)start();else walk()}
+const keymap={arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'}
+onkeydown=e=>{if(q.open||j.open||!playing)return;let k=keymap[e.key.toLowerCase()];if(k){e.preventDefault();target=null;keys[k]=1}if(e.key.toLowerCase()==='e')interact()}
+onkeyup=e=>delete keys[keymap[e.key.toLowerCase()]]
+onblur=()=>keys={}
+function interact(){if(n===25)return report();let [a,b]=points[zone()];if(Math.hypot(x-a,y-b)<29)ask();else walk()}
+function start(){playing=true;render()}
+function render(){
+document.documentElement.lang=bm?'ms':'en'
+$('lang').textContent=bm?'English':'BM';$('sound').textContent=T('Music|Muzik')+(music?' ✓':' ×');$('calm').textContent=T('Low sensory|Mod tenang')+(quiet?' ✓':'');$('log').textContent=T('Journal|Jurnal')
+if(!playing){p.innerHTML='<small>'+T('A SOCIAL-EMOTIONAL LEARNING ADVENTURE|PENGEMBARAAN SOSIAL DAN EMOSI')+'</small><h2>'+T('Help five friends light the forest.|Bantu lima sahabat menerangi hutan.')+'</h2><p>'+T('Choose a traveller. Find a kind reply, then try it aloud with a partner. Each conversation brings a firefly home.|Pilih pengembara. Cari jawapan yang baik dan lakonkan bersama rakan. Setiap perbualan membawa pulang seekor kelip-kelip.')+'</p><div class=row><div id=avatars></div><button class=gold id=start>'+T('Start trail →|Mula →')+'</button></div>'
+;['Mika','Dara','Lumi'].forEach((name,i)=>{let a=document.createElement('button');a.innerHTML='<canvas width=26 height=19></canvas>'+name;a.setAttribute('aria-pressed',hero===i);person(a.firstChild.getContext('2d'),13,17,i);a.onclick=()=>{hero=i;render()};$('avatars').append(a)});$('start').onclick=start;return}
+let z=zone()
+p.innerHTML='<div class=row><div id=info><small>✦ '+n+' / 25 · '+T(places[z])+'</small><div id=bar><div style="width:'+4*n+'%"></div></div><h2>'+(n===25?T('The forest is glowing!|Hutan sudah bercahaya!'):T(domains[z]))+'</h2><button id=meet class=gold>'+(n===25?T('Review trail|Semak jurnal'):T('Meet |Temui ')+friends[z]+' →')+'</button></div><div id=pad></div></div><p>'+T('Move with arrows or WASD. Press E or tap the map to walk to your friend.|Gerak dengan anak panah atau WASD. Tekan E atau sentuh peta untuk ke arah kawan.')+'</p>'
+$('meet').onclick=interact
+for(let [k,s] of Object.entries({up:'↑',left:'←',down:'↓',right:'→'})){let b=document.createElement('button');b.id=k;b.textContent=s;b.ariaLabel=k;b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);target=null;keys[k]=1};b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>delete keys[k];b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){target=null;keys[k]=1}};b.onkeyup=()=>delete keys[k];$('pad').append(b)}
+}
+$('lang').onclick=()=>{bm=!bm;render()}
+let audio,timer,beat=0
+function tune(){if(!music){clearInterval(timer);audio?.suspend();return}audio??=new AudioContext();audio.resume();timer=setInterval(()=>{let o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;o.frequency.value=[293.66,369.99,440,554.37,493.88,440,369.99,329.63,246.94,293.66,369.99,440,329.63,293.66,220,246.94][beat++%16];v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.035,t+.08);v.gain.exponentialRampToValueAtTime(.0001,t+1.5);o.connect(v).connect(audio.destination);o.start();o.stop(t+1.6)},670)}
+$('sound').onclick=()=>{music=!music;if(music)quiet=false;tune();render()}
+$('calm').onclick=()=>{quiet=!quiet;if(quiet){music=false;tune()}render()}
+function button(parent,label,act,gold=false){let b=document.createElement('button');b.textContent=label;b.onclick=act;if(gold)b.className='gold';parent.append(b)}
+function ask(){
+if(n>=25)return
+keys={};target=null
+let z=zone(),a=cards[n].map(T),row=historyRows[n]??={answers:[]}
+q.innerHTML='<small>'+friends[z]+' · '+(n+1)+' / 25</small><h2 id=qt tabindex=-1>'+a[0]+'</h2>'
+let order=[1,2,3];for(let i=2;i;i--){let k=Math.floor(Math.random()*(i+1));[order[k],order[i]]=[order[i],order[k]]}
+order.forEach(k=>button(q,a[k],()=>{
+row.answers.push(k)
+if(k===1){n++;render()}
+q.innerHTML='<small>'+T(domains[z])+'</small><h2 id=qt tabindex=-1>'+T(k===1?'✦ A firefly joins you!|✦ Kelip-kelip menyertai kamu!':'Let’s think together|Mari fikir bersama')+'</h2><p>“'+a[k]+'”</p><p>'+a[4]+'</p>'+(k===1?'<b>'+T('TRY IT TOGETHER|CUBA BERSAMA')+'</b><p>'+a[5]+'</p>':'')
+button(q,T(k!==1?'Try again|Cuba lagi':n===25?'View journal|Lihat jurnal':n%5?'Next conversation →|Perbualan seterusnya →':'Continue the trail →|Teruskan perjalanan →'),()=>{if(k!==1||n%5)ask();else{q.close();if(n===25)report();else walk()}},true)
+button(q,T('Back to map|Kembali ke peta'),()=>q.close());$('qt').focus()
+}))
+button(q,T('Back to map|Kembali ke peta'),()=>q.close())
+if(!q.open)q.showModal();$('qt').focus()
+}
+function report(){keys={};target=null
+j.innerHTML='<small>MLPS · FIREFLY TRAIL · '+n+'/25</small><h2>'+T('Practice journal|Jurnal latihan')+'</h2><p>'+T('These are game choices, not a clinical assessment. Notes stay in this tab until reload or reset. Avoid identifying details.|Ini pilihan permainan, bukan penilaian klinikal. Nota kekal di tab ini sehingga muat semula atau mula semula. Elakkan butiran peribadi.')+'</p>'
+button(j,T('Return to trail|Kembali ke peta'),()=>j.close(),true)
+j.insertAdjacentHTML('beforeend','<p>'+T('Facilitator notes · What did the player say independently? What support helped? What will you practise next?|Nota fasilitator · Apa yang pemain sebut sendiri? Bantuan apa yang berguna? Apa yang akan dilatih selepas ini?')+'</p><textarea maxlength=1800></textarea><div id=printnotes></div>')
+let area=j.querySelector('textarea');area.value=notes;area.oninput=()=>{notes=area.value;$('printnotes').textContent=notes};area.oninput()
+button(j,T('Print / Save PDF|Cetak / Simpan PDF'),()=>window.print())
+button(j,T('Start over|Mula semula'),()=>{if(confirm(T('Clear responses and notes?|Padam respons dan nota?'))){j.close();j.innerHTML='';q.innerHTML='';n=0;historyRows=[];notes='';playing=false;x=38;y=156;render()}})
+historyRows.forEach(({answers},i)=>{if(!answers.length)return
+let a=cards[i].map(T);j.insertAdjacentHTML('beforeend','<article><b>'+(i+1)+' · '+T(domains[Math.floor(i/5)])+' · '+T(i<n?'Completed|Selesai':'In progress|Sedang dicuba')+'</b><br>'+a[0]+'<br>'+T('Replies|Respons')+' — '+answers.map(k=>a[k]).join(' → ')+'<br><em>'+a[5]+'</em></article>')})
+j.showModal();j.scrollTop=0}
+$('log').onclick=report
+render()
+</script></html>
